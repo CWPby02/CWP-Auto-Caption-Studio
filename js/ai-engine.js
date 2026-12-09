@@ -1,0 +1,2 @@
+/* Phase 3 placeholder: speech recognition model loading and transcription will be implemented here. */
+window.CWPAIEngine = { status: "planned", supportedLanguages: ["Hindi","Hinglish","English","Bengali","Bhojpuri"] };
