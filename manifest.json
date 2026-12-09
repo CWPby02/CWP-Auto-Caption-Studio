@@ -1,0 +1,10 @@
+{
+  "name": "CWP Auto Caption Studio",
+  "short_name": "CWP Studio",
+  "description": "A local-first caption editing workspace.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#10131b",
+  "theme_color": "#10131b",
+  "icons": []
+}
