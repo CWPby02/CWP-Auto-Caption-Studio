@@ -1,6 +1,6 @@
 /* CWP Auto Caption Studio — chunked browser-based Whisper speech-to-text */
 (() => {
-  const MODEL_ID="onnx-community/whisper-tiny",RATE=16000,CHUNK_SECONDS=30,OVERLAP_SECONDS=1.5;
+  const MODEL_ID="onnx-community/whisper-tiny",RATE=16000,CHUNK_SECONDS=12,OVERLAP_SECONDS=1.2;
   const LANG={Hindi:"hindi",English:"english",Bengali:"bengali",Hinglish:null,Bhojpuri:null};
   let task=null,pipe=null,device="wasm",state="not-loaded",cancelRequested=false;
   function emit(type,detail={}){state=type==="error"?"error":type==="loading"?"loading":type==="transcribing"?"transcribing":type==="ready"||type==="complete"?"ready":state;window.dispatchEvent(new CustomEvent("cwp-ai-status",{detail:{type,status:state,...detail}}));}
@@ -33,7 +33,8 @@
       for(let i=0,offset=0;offset<total;i++,offset=i*step){
         if(cancelRequested)throw Error("Caption generation cancelled. Captions generated so far are saved.");
         const end=Math.min(total,offset+CHUNK_SECONDS),part=audio.subarray(Math.floor(offset*RATE),Math.floor(end*RATE));
-        const result=await model(part,{sampling_rate:RATE,chunk_length_s:20,stride_length_s:3,return_timestamps:true,...(lang?{language:lang}:{})});
+        emit("chunk-start",{completed:i,total:count,chunkSeconds:end-offset,message:"Running speech recognition on audio chunk "+(i+1)+" of "+count+"…"});
+        const result=await model(part,{sampling_rate:RATE,return_timestamps:true,...(lang?{language:lang}:{})});
         if(cancelRequested)throw Error("Caption generation cancelled. Captions generated so far are saved.");
         const fresh=normalizeChunks(result,offset,end-offset);
         // Skip most overlap duplicates by retaining segments that begin in this chunk's new region.
