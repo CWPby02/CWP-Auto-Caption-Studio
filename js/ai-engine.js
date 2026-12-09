@@ -38,7 +38,7 @@
         let slowNotice=setTimeout(()=>emit("chunk-slow",{completed:i,total:count}),35000);
         let result;
         try{
-          result=await model(part,{sampling_rate:RATE,task:"transcribe",return_timestamps:false,num_beams:1,max_new_tokens:96,...(lang?{language:lang}:{})});
+          result=await model(part,{sampling_rate:RATE,task:"transcribe",return_timestamps:true,num_beams:1,max_new_tokens:96,...(lang?{language:lang}:{})});
         }finally{clearTimeout(slowNotice);}
         if(cancelRequested)throw Error("Caption generation cancelled. Captions generated so far are saved.");
         const fresh=normalizeChunks(result,offset,end-offset);
@@ -51,6 +51,7 @@
         if(end>=total)break;
       }
       const result={text:all.map(x=>x.text).join(" ").trim(),chunks:all};
+      if(opts.language==="Hindi"&&!/[\\u0900-\\u097F]/.test(result.text))throw Error("Hindi was selected, but the model did not return Devanagari Hindi text. The result was not saved. Try a clear Hindi speech clip at normal speed.");
       emit("complete",{result});return result;
     }catch(e){if(!String(e.message).includes("cancelled"))emit("error",{message:e.message||"Transcription failed."});throw e;}
     finally{audio.fill(0);}
