@@ -30,5 +30,50 @@
     try{return await transcribeAudio(audio,opts);}finally{audio.fill(0);}
   }
   function reset(){pipe=null;task=null;state="not-loaded";emit("reset");}
+
+  const generateButton=document.querySelector("#generateCaptionsBtn");
+  const progressBox=document.querySelector("#aiProgress");
+  const progressFill=document.querySelector("#aiProgressFill");
+  const progressText=document.querySelector("#aiProgressText");
+  const statusBox=document.querySelector("#aiCaptionStatus");
+  function showStatus(message,isError=false){statusBox.textContent=message;statusBox.hidden=false;statusBox.style.borderColor=isError?"#c65b5b":"";}
+  window.addEventListener("cwp-ai-status",event=>{
+    const d=event.detail||{};
+    if(d.type==="loading"){progressBox.hidden=false;progressText.textContent=d.message||"Loading AI model…";}
+    if(d.type==="download-progress"&&d.progress){const p=Number(d.progress.progress??d.progress);if(Number.isFinite(p)){progressFill.style.width=Math.max(0,Math.min(100,p))+"%";progressText.textContent="Downloading AI model… "+Math.round(p)+"%";}}
+    if(d.type==="audio-progress"){progressBox.hidden=false;progressFill.style.width=(d.percent||0)+"%";progressText.textContent="Extracting audio… "+(d.percent||0)+"%";}
+    if(d.type==="transcribing"){progressFill.style.width="100%";progressText.textContent="AI is recognizing speech. Please keep this tab open…";}
+    if(d.type==="error")showStatus(d.message||"Something went wrong.",true);
+  });
+  generateButton?.addEventListener("click",async()=>{
+    const video=document.querySelector("#projectVideo");
+    const language=document.querySelector("#captionLanguage").value;
+    generateButton.disabled=true;progressBox.hidden=false;progressFill.style.width="0%";statusBox.hidden=true;
+    try{
+      if(!video||video.hidden||!video.src)throw Error("Open a project video first.");
+      if(!window.CWPCaptionEditor)throw Error("Caption editor is not ready. Refresh the page and try again.");
+      showStatus("Preparing your video. Audio is processed locally in this browser.");
+      const result=await transcribeVideo(video,{language:language||undefined});
+      const raw=Array.isArray(result?.chunks)?result.chunks:[];
+      let previous=0;
+      const segments=raw.map(chunk=>{
+        const times=Array.isArray(chunk.timestamp)?chunk.timestamp:[null,null];
+        const start=Number.isFinite(times[0])?times[0]:previous;
+        const end=Number.isFinite(times[1])?times[1]:Math.max(start+1,previous+1);
+        previous=end;
+        return{text:chunk.text||"",start,end};
+      }).filter(x=>x.text.trim());
+      if(!segments.length&&result?.text?.trim())segments.push({text:result.text.trim(),start:0,end:Number.isFinite(video.duration)?video.duration:5});
+      if(!segments.length)throw Error("No speech was recognized. Try selecting the spoken language or use a clearer video.");
+      window.CWPCaptionEditor.setSegments(segments,window.CWPStudio.state.currentProjectId);
+      progressText.textContent="Captions generated.";
+      showStatus("Success! "+segments.length+" caption segments generated. You can edit the text and timing below, then download the SRT file.");
+    }catch(error){
+      console.error("Caption generation failed:",error);
+      showStatus(error?.message||"Caption generation failed. Please try again.",true);
+      progressText.textContent="Could not complete.";
+    }finally{generateButton.disabled=false;}
+  });
+
   window.CWPAIEngine={status:state,supportedLanguages:Object.keys(LANG),model:MODEL_ID,sampleRate:RATE,getCapabilities:capabilities,loadModel,transcribeAudio,transcribeVideo,reset,getState:()=>({status:state,device,modelLoaded:Boolean(pipe)})};
 })();
