@@ -28,7 +28,7 @@
     if(!(audio instanceof Float32Array)||!audio.length)throw new TypeError("Expected non-empty 16 kHz mono audio.");
     const model=await loadModel(opts),lang=Object.prototype.hasOwnProperty.call(LANG,opts.language)?LANG[opts.language]:(opts.language||null);
     const total=audio.length/RATE,step=CHUNK_SECONDS-OVERLAP_SECONDS,count=Math.ceil(Math.max(0,total-OVERLAP_SECONDS)/step);
-    const all=[];cancelRequested=false;emit("transcribing",{duration:total,totalChunks:count,chunk:0});
+    const all=[];emit("transcribing",{duration:total,totalChunks:count,chunk:0});
     try{
       for(let i=0,offset=0;offset<total;i++,offset=i*step){
         if(cancelRequested)throw Error("Caption generation cancelled. Captions generated so far are saved.");
@@ -77,13 +77,16 @@
   });
   generateButton?.addEventListener("click",async()=>{
     const video=document.querySelector("#projectVideo"),language=document.querySelector("#captionLanguage").value;
-    generateButton.disabled=true;if(cancelButton)cancelButton.hidden=false;progressBox.hidden=false;progress(0,"Preparing video","Checking video and audio…");markSteps("audio");statusBox.hidden=true;
+    generateButton.disabled=true;cancelRequested=false;if(cancelButton)cancelButton.hidden=false;progressBox.hidden=false;progress(0,"Preparing video","Checking video and audio…");markSteps("audio");statusBox.hidden=true;
     try{
       if(!video||video.hidden||!video.src)throw Error("Open a project video first.");
       if(!window.CWPCaptionEditor)throw Error("Caption editor is not ready. Refresh the page and try again.");
-      window.CWPCaptionEditor.clearSegments(window.CWPStudio.state.currentProjectId);
       showStatus("Your video and audio are processed locally in this browser.");
-      const result=await transcribeVideo(video,{language:language||undefined,onChunk:(items)=>window.CWPCaptionEditor.appendSegments(items,window.CWPStudio.state.currentProjectId)});
+      let firstChunk=true;
+      const result=await transcribeVideo(video,{language:language||undefined,onChunk:(items)=>{
+        if(firstChunk){window.CWPCaptionEditor.setSegments(items,window.CWPStudio.state.currentProjectId);firstChunk=false;}
+        else window.CWPCaptionEditor.appendSegments(items,window.CWPStudio.state.currentProjectId);
+      }});
       const segments=Array.isArray(result?.chunks)?result.chunks:[];
       if(!segments.length)throw Error("No speech was recognized. Try selecting the spoken language or use a clearer video.");
       showStatus("Success! "+segments.length+" caption segments generated. Edit them below or download SRT.");
