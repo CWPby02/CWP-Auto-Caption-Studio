@@ -11,6 +11,7 @@
   const currentTime=$("#currentTime");
   const totalTime=$("#totalTime");
   const status=$("#previewStatus");
+  const details=$("#previewDetails");
 
   const timeLabel=value=>{
     if(!Number.isFinite(value)||value<0)return "00:00";
@@ -46,7 +47,7 @@
   }
   async function openProject(project){
     $("#previewTitle").textContent=project.name;
-    $("#previewDetails").textContent=`${project.fileName||"Video"} · ${((project.fileSize||0)/1024/1024).toFixed(1)} MB · Created ${new Date(project.createdAt).toLocaleString()}`;
+    details.textContent=`${project.fileName||"Video"} · ${((project.fileSize||0)/1024/1024).toFixed(1)} MB · Created ${new Date(project.createdAt).toLocaleString()}`;
     status.textContent="Loading video from this device…";
     status.hidden=false;
     video.pause();
@@ -56,7 +57,7 @@
     seek.value="0";currentTime.textContent="00:00";totalTime.textContent="00:00";
     try{
       const saved=await window.CWPMediaStorage.get(project.id);
-      if(saved?.blob){attachVideo(project.id,saved.blob);status.hidden=true;}
+      if(saved?.blob){attachVideo(project.id,saved.blob);}
       else status.textContent="Video file is not available in local storage. Please create the project again and re-select the original video.";
     }catch(error){
       console.error("Could not restore video:",error);
@@ -85,7 +86,15 @@
     updateProgress();
     const id=window.CWPStudio.state.currentProjectId;
     const project=window.CWPStudio.state.projects.find(item=>item.id===id);
-    if(project&&Number.isFinite(video.duration)){project.duration=video.duration;window.CWPStudio.saveProjects();}
+    if(project&&Number.isFinite(video.duration)){
+      project.duration=video.duration;
+      project.width=video.videoWidth||null;
+      project.height=video.videoHeight||null;
+      window.CWPStudio.saveProjects();
+    }
+    const dimensions=video.videoWidth&&video.videoHeight?`${video.videoWidth} × ${video.videoHeight}`:"Resolution unavailable";
+    details.textContent+=` · ${timeLabel(video.duration)} · ${dimensions}`;
+    status.hidden=true;
   });
   seek.addEventListener("input",()=>{
     if(Number.isFinite(video.duration)&&video.duration>0){
@@ -109,7 +118,7 @@
   });
   video.addEventListener("volumechange",syncMuteButton);
   video.addEventListener("error",()=>{
-    if(!video.hidden)status.textContent="This video format could not be played by your browser.";
+    if(!video.hidden)status.textContent="This video format or codec could not be played by your browser. Try an MP4 video encoded with H.264.";
     status.hidden=false;
   });
   $("#previewModal").addEventListener("click",event=>{if(event.target===$("#previewModal"))closePreview();});
