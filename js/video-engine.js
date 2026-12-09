@@ -46,6 +46,7 @@
     video.load();
   }
   async function openProject(project){
+    window.CWPStudio.state.currentProjectId=project.id;
     window.CWPCaptionEditor?.loadProject(project);
     $("#previewTitle").textContent=project.name;
     details.textContent=`${project.fileName||"Video"} · ${((project.fileSize||0)/1024/1024).toFixed(1)} MB · Created ${new Date(project.createdAt).toLocaleString()}`;
