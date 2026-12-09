@@ -85,7 +85,6 @@
   ["dragenter","dragover"].forEach(type=>drop.addEventListener(type,event=>{event.preventDefault();drop.classList.add("drag-over");}));
   ["dragleave","drop"].forEach(type=>drop.addEventListener(type,event=>{event.preventDefault();drop.classList.remove("drag-over");}));
   drop.addEventListener("drop",event=>handleFile(event.dataTransfer.files?.[0]));
-  input.addEventListener("change",()=>handleFile(input.files?.[0]));
   $("#projectName").addEventListener("input",()=>{if($("#projectName").value.trim()&&state.selectedFile)$("#createProjectBtn").disabled=false;});
   modal.addEventListener("click",event=>{if(event.target===modal)close();});
   window.CWPUpload={open,close,handleFile,createProject};
