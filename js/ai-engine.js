@@ -21,7 +21,7 @@
   async function transcribeAudio(audio,opts={}){
     if(!(audio instanceof Float32Array)||!audio.length)throw new TypeError("Expected non-empty 16 kHz mono audio.");
     const model=await loadModel(opts);emit("transcribing",{duration:audio.length/RATE});
-    try{const lang=LANG[opts.language]??opts.language??null;const result=await model(audio,{sampling_rate:RATE,chunk_length_s:20,stride_length_s:3,return_timestamps:true,...(lang?{language:lang}:{})});emit("complete",{result});return result;}
+    try{const lang=Object.prototype.hasOwnProperty.call(LANG,opts.language)?LANG[opts.language]:(opts.language||null);const result=await model(audio,{sampling_rate:RATE,chunk_length_s:20,stride_length_s:3,return_timestamps:true,...(lang?{language:lang}:{})});emit("complete",{result});return result;}
     catch(e){emit("error",{message:e.message||"Transcription failed."});throw e;}
   }
   async function transcribeVideo(video,opts={}){
