@@ -4,7 +4,7 @@
   const LANG={Hindi:"hindi",English:"english",Bengali:"bengali",Hinglish:null,Bhojpuri:null};
   let task=null,pipe=null,device="wasm",state="not-loaded";
   function emit(type,detail={}){state=type==="error"?"error":type==="loading"?"loading":type==="transcribing"?"transcribing":type==="ready"||type==="complete"?"ready":state;window.dispatchEvent(new CustomEvent("cwp-ai-status",{detail:{type,status:state,...detail}}));}
-  function capabilities(){return{supported:typeof WebAssembly!=="undefined"&&typeof fetch==="function",webGPU:Boolean(navigator.gpu),model:MODEL_ID,sampleRate:RATE,maxVideoSeconds:600};}
+  function capabilities(){return{supported:typeof WebAssembly!=="undefined"&&typeof fetch==="function",webGPU:Boolean(navigator.gpu),model:MODEL_ID,sampleRate:RATE,maxVideoSeconds:300};}
   async function loadModel(opts={}){
     if(pipe)return pipe;if(task)return task;if(!capabilities().supported)throw Error("This browser does not support the AI runtime.");
     emit("loading",{message:"Loading Whisper Tiny. The first download needs internet and may take several minutes."});
