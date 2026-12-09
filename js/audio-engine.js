@@ -14,12 +14,12 @@
     const capture=video.captureStream||video.mozCaptureStream;
     if(!capture)throw new Error("This browser cannot extract video audio locally. Try an updated Chrome browser.");
     const type=mime(),time=video.currentTime,rate=video.playbackRate,paused=video.paused,muted=video.muted,volume=video.volume;
-    let stream,recorder,chunks=[],progressHandler,endedHandler;
+    let stream,capturedStream,recorder,chunks=[],progressHandler,endedHandler;
     try{
       video.pause();video.muted=false;video.volume=1;video.currentTime=0;
       if(video.readyState<2)await new Promise((resolve,reject)=>{video.addEventListener("loadeddata",resolve,{once:true});video.addEventListener("error",()=>reject(new Error("Could not prepare video audio.")),{once:true});});
-      const captured=capture.call(video),tracks=captured.getAudioTracks();
-      if(!tracks.length){captured.getTracks().forEach(t=>t.stop());throw new Error("No audio track was found in this video.");}
+      capturedStream=capture.call(video);const tracks=capturedStream.getAudioTracks();
+      if(!tracks.length){capturedStream.getTracks().forEach(t=>t.stop());throw new Error("No audio track was found in this video.");}
       stream=new MediaStream(tracks);recorder=type?new MediaRecorder(stream,{mimeType:type}):new MediaRecorder(stream);
       const blob=await new Promise((resolve,reject)=>{
         recorder.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data);};
@@ -35,7 +35,7 @@
       const ctx=new Ctx();try{return mono16k(await ctx.decodeAudioData(await blob.arrayBuffer()));}finally{await ctx.close().catch(()=>{});}
     }finally{
       if(recorder&&recorder.state!=="inactive")try{recorder.stop();}catch{}
-      stream?.getTracks().forEach(t=>t.stop());
+      capturedStream?.getTracks().forEach(t=>t.stop());stream?.getTracks().forEach(t=>t.stop());
       if(endedHandler)video.removeEventListener("ended",endedHandler);if(progressHandler)video.removeEventListener("timeupdate",progressHandler);
       video.pause();video.currentTime=Math.min(time,video.duration||0);video.playbackRate=rate;video.muted=muted;video.volume=volume;if(!paused)video.play().catch(()=>{});
     }
