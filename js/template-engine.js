@@ -1,0 +1,2 @@
+/* Phase 5 placeholder: data-driven template catalogue (500+) will be implemented here. */
+window.CWPTemplateEngine = { status: "planned", categories: ["Classic","Karaoke","Modern","Cinematic","Creative"] };
