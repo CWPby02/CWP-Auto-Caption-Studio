@@ -51,14 +51,14 @@
         if(end>=total)break;
       }
       const result={text:all.map(x=>x.text).join(" ").trim(),chunks:all};
-      if(opts.language==="Hindi"&&!/[\\u0900-\\u097F]/.test(result.text))throw Error("Hindi was selected, but the model did not return Devanagari Hindi text. The result was not saved. Try a clear Hindi speech clip at normal speed.");
+      if(opts.language==="Hindi"&&!/[\u0900-\u097F]/.test(result.text))throw Error("Hindi was selected, but the model did not return Devanagari Hindi text. The result was not saved. Try a clear Hindi speech clip at normal speed.");
       emit("complete",{result});return result;
     }catch(e){if(!String(e.message).includes("cancelled"))emit("error",{message:e.message||"Transcription failed."});throw e;}
     finally{audio.fill(0);}
   }
   async function transcribeVideo(video,opts={}){
     if(!window.CWPAudioEngine)throw Error("Audio extraction engine is not ready.");
-    emit("audio-start",{message:"Capturing audio at an accelerated playback rate…"});
+    emit("audio-start",{message:"Capturing audio at normal 1× playback speed…"});
     const audio=await window.CWPAudioEngine.extractFromVideo(video,p=>emit("audio-progress",{percent:p}));
     return transcribeAudio(audio,opts);
   }
@@ -74,8 +74,8 @@
     if(d.type==="loading"){markSteps("model");progress(null,"Loading AI model","First-time model download can take a few minutes.",{indeterminate:true});}
     if(d.type==="download-progress"){const p=d.progress||{};if((p.status==="progress_total"||p.status==="progress")&&Number.isFinite(p.progress))progress(p.progress,"Downloading AI model",p.file||"Downloading model files…");else if(p.status==="initiate"||p.status==="download"||p.status==="done")progress(null,"Preparing AI model",p.file||"Loading model files…",{indeterminate:true});}
     if(d.type==="ready"&&d.device){markSteps("audio");progress(100,"AI model ready","Model loaded. Extracting video audio…");}
-    if(d.type==="audio-start"){markSteps("audio");progress(0,"Extracting audio","Audio capture runs faster than normal playback where supported.");}
-    if(d.type==="audio-progress")progress(d.percent,"Extracting audio","Captured "+Math.round(d.percent)+"% of the video.");
+    if(d.type==="audio-start"){markSteps("audio");progress(0,"Extracting audio","Capturing audio at normal 1× playback speed.");}
+    if(d.type==="audio-progress")progress(d.percent,"Extracting audio","Captured "+Math.round(d.percent)+"% of the video at normal 1× speed.");
     if(d.type==="transcribing"){markSteps("transcribe");progress(null,"Starting speech recognition","Preparing the first short audio chunk…",{indeterminate:true});}
     if(d.type==="chunk-start"){markSteps("transcribe");progress(null,"Generating captions","Processing chunk "+(d.completed+1)+" of "+d.total+" ("+Math.round(d.chunkSeconds)+" sec of audio). This can take a little while on mobile.",{indeterminate:true});}
     if(d.type==="chunk-slow"){markSteps("transcribe");progress(null,"Still processing audio","The phone is taking longer on chunk "+(d.completed+1)+". Keep this tab open; no new result has arrived yet.",{indeterminate:true});}
