@@ -70,7 +70,8 @@
     if(d.type==="ready"&&d.device){markSteps("audio");progress(100,"AI model ready","Model loaded. Extracting video audio…");}
     if(d.type==="audio-start"){markSteps("audio");progress(0,"Extracting audio","Audio capture runs faster than normal playback where supported.");}
     if(d.type==="audio-progress")progress(d.percent,"Extracting audio","Captured "+Math.round(d.percent)+"% of the video.");
-    if(d.type==="transcribing"){markSteps("transcribe");progress(0,"Generating captions","Processing short audio chunks so results can appear progressively.",{indeterminate:true});}
+    if(d.type==="transcribing"){markSteps("transcribe");progress(null,"Starting speech recognition","Preparing the first short audio chunk…",{indeterminate:true});}
+    if(d.type==="chunk-start"){markSteps("transcribe");progress(null,"Generating captions","Processing chunk "+(d.completed+1)+" of "+d.total+" ("+Math.round(d.chunkSeconds)+" sec of audio). This can take a little while on mobile.",{indeterminate:true});}
     if(d.type==="chunk-progress"){markSteps("transcribe");progress(d.percent,"Generating captions","Completed audio chunk "+d.completed+" of "+d.total+".");}
     if(d.type==="cancel-requested")showStatus("Cancel requested. Waiting for the current chunk to finish…");
     if(d.type==="complete"){markSteps("done");progress(100,"Captions ready","Speech recognition finished.");}
