@@ -1,27 +1,38 @@
-# CWP Auto Caption Studio — Phase 1
+# CWP Auto Caption Studio
 
-A responsive, local-first web app foundation.
+A mobile-first, local-first video caption workspace. Videos, projects and edited captions are kept in the user's browser; this project does not provide a server-side transcription API.
 
 ## Run
-1. Extract the ZIP.
-2. Open `index.html` in a modern browser.
-3. For best PWA/module compatibility, run through a local static server (for example VS Code Live Server).
+1. Open the hosted app over HTTPS, or serve the project with a local static server.
+2. Upload a video and open its project.
+3. Select the spoken language (or Auto detect) and choose **Generate captions**.
+4. Edit the generated text and timings, then download an SRT subtitle file.
 
-## Included
-- Responsive dashboard and mobile navigation
-- Dark / Light / System theme preference
-- Local project metadata using `localStorage`
-- Local video selection and in-browser preview
-- Recent projects, search and delete
-- Template gallery preview
-- PWA manifest starter
+## Current features
+- Responsive dashboard with Dark / Light / System theme.
+- Project metadata in localStorage and video files in IndexedDB.
+- Local video preview with playback, seek, volume, speed and fullscreen controls.
+- Video file validation and large-file warning.
+- Browser-side audio extraction using media capture and MediaRecorder.
+- Whisper Tiny speech recognition through Transformers.js and ONNX Runtime Web.
+- Optional WebGPU with WASM fallback.
+- Timed caption segments, editable text/start/end values and SRT download.
+- Caption segments saved with the local project.
 
-## Important limitations
-- Phase 1 does not transcribe speech or generate captions.
-- Phase 1 does not render/export captioned videos.
-- The video itself is not persisted. The browser stores only project metadata; after refresh, reselect the source video to preview it again.
-- The app does not upload videos to a server.
-- Google Fonts is loaded from the web when online; system fonts are used as fallback.
+## AI caption requirements and limitations
+- First use requires an internet connection to download the Transformers.js runtime and Whisper model. The browser may cache model assets for later use.
+- After model download, transcription is designed to run in the browser without a paid API key or uploading video/audio to an app server.
+- Audio extraction currently uses the browser's media-element capture and MediaRecorder APIs. Browser support varies; a recent Chrome-based browser is recommended.
+- The current mobile-first extraction limit is 10 minutes per video. Short clips are recommended on low-memory phones.
+- WebGPU is optional; the app falls back to WASM when WebGPU initialization fails. Performance and memory use vary by device.
+- Hindi, English and Bengali can be selected. Hinglish and Bhojpuri use automatic language handling; accuracy is not guaranteed.
+- Generated timings are model estimates and should be reviewed. SRT is subtitle text only; burned-in video rendering/export is not implemented yet.
 
-## Next
-Phase 2: video metadata, playback controls and timeline foundation.
+## Planned
+- Rich caption styling and template library.
+- Word-level karaoke highlighting and animation.
+- Render/export video with captions.
+- More device and browser testing, especially on lower-memory Android phones.
+
+## Privacy
+Video and caption processing is intended to remain in the browser. The AI model/runtime is fetched from the public CDN/model host on first use. Browser storage can be cleared by the user or evicted by the device.
