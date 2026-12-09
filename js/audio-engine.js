@@ -33,7 +33,7 @@
       });
       if(!blob.size)throw new Error("No audio data was captured.");
       const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)throw new Error("Web Audio is not supported.");
-      const ctx=new Ctx();try{return mono16k(await ctx.decodeAudioData(await blob.arrayBuffer()));}finally{await ctx.close().catch(()=>{});}
+      const ctx=new Ctx();try{const audio=mono16k(await ctx.decodeAudioData(await blob.arrayBuffer()));let sum=0,peak=0;for(let n=0;n<audio.length;n++){const v=Math.abs(audio[n]);sum+=v*v;if(v>peak)peak=v;}const rms=Math.sqrt(sum/Math.max(1,audio.length));opts.onDiagnostics?.({durationSeconds:audio.length/RATE,sampleCount:audio.length,sampleRate:RATE,rms:Number(rms.toFixed(6)),peak:Number(peak.toFixed(6)),capturedBytes:blob.size,mimeType:blob.type||recorder.mimeType||"unknown"});return audio;}finally{await ctx.close().catch(()=>{});}
     }finally{
       if(recorder&&recorder.state!=="inactive")try{recorder.stop();}catch{}
       capturedStream?.getTracks().forEach(t=>t.stop());stream?.getTracks().forEach(t=>t.stop());
