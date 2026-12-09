@@ -1,6 +1,6 @@
 /* CWP Auto Caption Studio — local video audio extraction */
 (() => {
-  const RATE=16000,MAX_SECONDS=300,CAPTURE_RATE=1.75;
+  const RATE=16000,MAX_SECONDS=300,CAPTURE_RATE=1;
   function mime(){if(!window.MediaRecorder)throw new Error("This browser does not support local audio recording. Try a recent Chrome browser.");return ["audio/webm;codecs=opus","audio/webm","audio/mp4"].find(x=>MediaRecorder.isTypeSupported?.(x))||"";}
   function mono16k(buffer){
     const length=Math.ceil(buffer.duration*RATE),ratio=buffer.sampleRate/RATE,out=new Float32Array(length);
