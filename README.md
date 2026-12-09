@@ -23,7 +23,7 @@ A mobile-first, local-first video caption workspace. Videos, projects and edited
 - First use requires an internet connection to download the Transformers.js runtime and Whisper model. The browser may cache model assets for later use.
 - After model download, transcription is designed to run in the browser without a paid API key or uploading video/audio to an app server.
 - Audio extraction currently uses the browser's media-element capture and MediaRecorder APIs. Browser support varies; a recent Chrome-based browser is recommended.
-- The current mobile-first extraction limit is 10 minutes per video. Short clips are recommended on low-memory phones.
+- The current mobile-first extraction limit is 5 minutes per video. Short clips are recommended on low-memory phones.
 - WebGPU is optional; the app falls back to WASM when WebGPU initialization fails. Performance and memory use vary by device.
 - Hindi, English and Bengali can be selected. Hinglish and Bhojpuri use automatic language handling; accuracy is not guaranteed.
 - Generated timings are model estimates and should be reviewed. SRT is subtitle text only; burned-in video rendering/export is not implemented yet.
