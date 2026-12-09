@@ -10,7 +10,7 @@
     emit("loading",{message:"Preparing the AI model. First-time download may take a few minutes."});
     task=(async()=>{try{
       const {pipeline,env}=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1");
-      env.allowLocalModels=false;env.useBrowserCache=true;
+      env.allowLocalModels=false;env.useBrowserCache=true;\n      // Keep WASM inference conservative on low-memory mobile devices.\n      if(env.backends?.onnx?.wasm){env.backends.onnx.wasm.numThreads=1;}
       const gpu=opts.preferGPU!==false&&Boolean(navigator.gpu);
       const onProgress=p=>emit("download-progress",{progress:p});
       const config={dtype:"q8",progress_callback:onProgress};if(gpu)config.device="webgpu";
@@ -34,7 +34,11 @@
         if(cancelRequested)throw Error("Caption generation cancelled. Captions generated so far are saved.");
         const end=Math.min(total,offset+CHUNK_SECONDS),part=audio.subarray(Math.floor(offset*RATE),Math.floor(end*RATE));
         emit("chunk-start",{completed:i,total:count,chunkSeconds:end-offset,message:"Running speech recognition on audio chunk "+(i+1)+" of "+count+"…"});
-        const result=await model(part,{sampling_rate:RATE,return_timestamps:true,...(lang?{language:lang}:{})});
+        let slowNotice=setTimeout(()=>emit("chunk-slow",{completed:i,total:count}),35000);
+        let result;
+        try{
+          result=await model(part,{sampling_rate:RATE,task:"transcribe",return_timestamps:false,num_beams:1,max_new_tokens:96,...(lang?{language:lang}:{})});
+        }finally{clearTimeout(slowNotice);}
         if(cancelRequested)throw Error("Caption generation cancelled. Captions generated so far are saved.");
         const fresh=normalizeChunks(result,offset,end-offset);
         // Skip most overlap duplicates by retaining segments that begin in this chunk's new region.
@@ -72,6 +76,7 @@
     if(d.type==="audio-progress")progress(d.percent,"Extracting audio","Captured "+Math.round(d.percent)+"% of the video.");
     if(d.type==="transcribing"){markSteps("transcribe");progress(null,"Starting speech recognition","Preparing the first short audio chunk…",{indeterminate:true});}
     if(d.type==="chunk-start"){markSteps("transcribe");progress(null,"Generating captions","Processing chunk "+(d.completed+1)+" of "+d.total+" ("+Math.round(d.chunkSeconds)+" sec of audio). This can take a little while on mobile.",{indeterminate:true});}
+    if(d.type==="chunk-slow"){markSteps("transcribe");progress(null,"Still processing audio","The phone is taking longer on chunk "+(d.completed+1)+". Keep this tab open; no new result has arrived yet.",{indeterminate:true});}
     if(d.type==="chunk-progress"){markSteps("transcribe");progress(d.percent,"Generating captions","Completed audio chunk "+d.completed+" of "+d.total+".");}
     if(d.type==="cancel-requested")showStatus("Cancel requested. Waiting for the current chunk to finish…");
     if(d.type==="complete"){markSteps("done");progress(100,"Captions ready","Speech recognition finished.");}
