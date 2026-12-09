@@ -29,6 +29,9 @@
     if(!(audio instanceof Float32Array)||!audio.length)throw new TypeError("Expected non-empty 16 kHz mono audio.");
     const model=await loadModel(opts),lang=Object.prototype.hasOwnProperty.call(LANG,opts.language)?LANG[opts.language]:(opts.language||null);
     const total=audio.length/RATE,step=CHUNK_SECONDS-OVERLAP_SECONDS,count=Math.ceil(Math.max(0,total-OVERLAP_SECONDS)/step);
+    const energy=(()=>{let sum=0,peak=0;for(let n=0;n<audio.length;n++){const v=Math.abs(audio[n]);sum+=v*v;if(v>peak)peak=v;}return{rms:Number(Math.sqrt(sum/Math.max(1,audio.length)).toFixed(6)),peak:Number(peak.toFixed(6)),sampleCount:audio.length,durationSeconds:Number(total.toFixed(2)),languageRequested:opts.language||"Auto",languageSentToModel:lang||"auto",device,model:MODEL_ID};})();
+    console.info("[CWP Transcription Diagnostics]",energy);emit("transcription-diagnostics",energy);
+    if(energy.peak<0.0005||energy.rms<0.00005)throw Error("Extracted audio is almost silent. Check that the video has audible speech, then try again. Audio diagnostics: peak "+energy.peak+", RMS "+energy.rms+".");
     const all=[];emit("transcribing",{duration:total,totalChunks:count,chunk:0});
     try{
       for(let i=0,offset=0;offset<total;i++,offset=i*step){
@@ -59,7 +62,7 @@
   async function transcribeVideo(video,opts={}){
     if(!window.CWPAudioEngine)throw Error("Audio extraction engine is not ready.");
     emit("audio-start",{message:"Capturing audio at normal 1× playback speed…"});
-    const audio=await window.CWPAudioEngine.extractFromVideo(video,p=>emit("audio-progress",{percent:p}));
+    const audio=await window.CWPAudioEngine.extractFromVideo(video,p=>emit("audio-progress",{percent:p}),{onDiagnostics:stats=>{emit("audio-diagnostics",stats);console.info("[CWP Audio Diagnostics]",stats);}});
     return transcribeAudio(audio,opts);
   }
   function cancel(){cancelRequested=true;emit("cancel-requested",{message:"Stopping after the current audio chunk…"});}
@@ -76,6 +79,8 @@
     if(d.type==="ready"&&d.device){markSteps("audio");progress(100,"AI model ready","Model loaded. Extracting video audio…");}
     if(d.type==="audio-start"){markSteps("audio");progress(0,"Extracting audio","Capturing audio at normal 1× playback speed.");}
     if(d.type==="audio-progress")progress(d.percent,"Extracting audio","Captured "+Math.round(d.percent)+"% of the video at normal 1× speed.");
+    if(d.type==="audio-diagnostics"){showStatus("Audio check passed: "+d.durationSeconds+" sec, "+d.sampleCount+" samples at "+d.sampleRate+" Hz, RMS "+d.rms+", peak "+d.peak+".");}
+    if(d.type==="transcription-diagnostics"){console.info("[CWP Model Input]",d);if(d.languageRequested==="Hindi")showStatus("Audio received. Hindi selected; sending Hindi language instruction to the AI model. Extracted audio RMS: "+d.rms+", peak: "+d.peak+".");}
     if(d.type==="transcribing"){markSteps("transcribe");progress(null,"Starting speech recognition","Preparing the first short audio chunk…",{indeterminate:true});}
     if(d.type==="chunk-start"){markSteps("transcribe");progress(null,"Generating captions","Processing chunk "+(d.completed+1)+" of "+d.total+" ("+Math.round(d.chunkSeconds)+" sec of audio). This can take a little while on mobile.",{indeterminate:true});}
     if(d.type==="chunk-slow"){markSteps("transcribe");progress(null,"Still processing audio","The phone is taking longer on chunk "+(d.completed+1)+". Keep this tab open; no new result has arrived yet.",{indeterminate:true});}
