@@ -1,5 +1,5 @@
-/* Reserved for the Phase 2–4 video and caption editing workspace. */
-.video-workspace{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px}
-.video-stage{background:#080a0f;border-radius:12px;min-height:260px;display:grid;place-items:center;overflow:hidden}
-.caption-inspector{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
-.timeline-track{height:54px;background:var(--panel2);border-radius:8px}
+/* Phase 2 — video preview status and media workspace */
+.storage-status{margin:12px 0;padding:11px 13px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);font-size:13px;line-height:1.5;color:var(--muted)}
+.storage-status[hidden]{display:none}
+#projectVideo{display:block;width:100%;max-height:58vh;background:#080a0f;border-radius:10px;object-fit:contain}
+#projectVideo[hidden]{display:none}
