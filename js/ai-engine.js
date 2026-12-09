@@ -32,7 +32,7 @@
     const energy=(()=>{let sum=0,peak=0;for(let n=0;n<audio.length;n++){const v=Math.abs(audio[n]);sum+=v*v;if(v>peak)peak=v;}return{rms:Number(Math.sqrt(sum/Math.max(1,audio.length)).toFixed(6)),peak:Number(peak.toFixed(6)),sampleCount:audio.length,durationSeconds:Number(total.toFixed(2)),languageRequested:opts.language||"Auto",languageSentToModel:lang||"auto",device,model:MODEL_ID};})();
     console.info("[CWP Transcription Diagnostics]",energy);emit("transcription-diagnostics",energy);
     if(energy.peak<0.0005||energy.rms<0.00005)throw Error("Extracted audio is almost silent. Check that the video has audible speech, then try again. Audio diagnostics: peak "+energy.peak+", RMS "+energy.rms+".");
-    const all=[];emit("transcribing",{duration:total,totalChunks:count,chunk:0});
+    const all=[],rawOutputs=[];emit("transcribing",{duration:total,totalChunks:count,chunk:0});
     try{
       for(let i=0,offset=0;offset<total;i++,offset=i*step){
         if(cancelRequested)throw Error("Caption generation cancelled. Captions generated so far are saved.");
@@ -44,6 +44,7 @@
           result=await model(part,{sampling_rate:RATE,task:"transcribe",return_timestamps:true,num_beams:1,max_new_tokens:96,...(lang?{language:lang}:{})});
         }finally{clearTimeout(slowNotice);}
         if(cancelRequested)throw Error("Caption generation cancelled. Captions generated so far are saved.");
+        const rawText=String(result?.text||"").trim();if(rawText)rawOutputs.push(rawText);
         const fresh=normalizeChunks(result,offset,end-offset);
         // Skip most overlap duplicates by retaining segments that begin in this chunk's new region.
         const cutoff=i===0?0:offset+OVERLAP_SECONDS;
@@ -54,7 +55,7 @@
         if(end>=total)break;
       }
       const result={text:all.map(x=>x.text).join(" ").trim(),chunks:all};
-      if(opts.language==="Hindi"&&!/[\u0900-\u097F]/.test(result.text))throw Error("Hindi was selected, but the model did not return Devanagari Hindi text. The result was not saved. Try a clear Hindi speech clip at normal speed.");
+      if(opts.language==="Hindi"&&!/[\u0900-\u097F]/.test(result.text)){const sample=rawOutputs.join(" ").slice(0,180)||"(empty model text)";const report="Audio: "+total.toFixed(1)+" sec; RMS "+energy.rms+"; peak "+energy.peak+". Model: "+MODEL_ID+" ("+device+"). Raw output: "+sample;console.warn("[CWP Hindi validation failed]",report);throw Error("Hindi was selected, but the model did not return Devanagari Hindi text. No captions were saved. "+report+" This helps identify whether the audio or model language recognition is failing.");}
       emit("complete",{result});return result;
     }catch(e){if(!String(e.message).includes("cancelled"))emit("error",{message:e.message||"Transcription failed."});throw e;}
     finally{audio.fill(0);}
