@@ -1,6 +1,6 @@
 /* CWP Auto Caption Studio — local video audio extraction */
 (() => {
-  const RATE=16000,MAX_SECONDS=600;
+  const RATE=16000,MAX_SECONDS=300;
   function mime(){if(!window.MediaRecorder)throw new Error("This browser does not support local audio recording. Try a recent Chrome browser.");return ["audio/webm;codecs=opus","audio/webm","audio/mp4"].find(x=>MediaRecorder.isTypeSupported?.(x))||"";}
   function mono16k(buffer){
     const length=Math.ceil(buffer.duration*RATE),ratio=buffer.sampleRate/RATE,out=new Float32Array(length);
@@ -10,7 +10,7 @@
   }
   async function extractFromVideo(video,onProgress=()=>{}){
     if(!video?.src||!Number.isFinite(video.duration)||video.duration<=0)throw new Error("Open a saved video before generating captions.");
-    if(video.duration>MAX_SECONDS)throw new Error("For this first mobile-friendly version, videos must be 10 minutes or shorter.");
+    if(video.duration>MAX_SECONDS)throw new Error("For this first mobile-friendly version, videos must be 5 minutes or shorter.");
     const capture=video.captureStream||video.mozCaptureStream;
     if(!capture)throw new Error("This browser cannot extract video audio locally. Try an updated Chrome browser.");
     const type=mime(),time=video.currentTime,rate=video.playbackRate,paused=video.paused,muted=video.muted,volume=video.volume;
