@@ -10,7 +10,8 @@
     emit("loading",{message:"Preparing the AI model. First-time download may take a few minutes."});
     task=(async()=>{try{
       const {pipeline,env}=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1");
-      env.allowLocalModels=false;env.useBrowserCache=true;\n      // Keep WASM inference conservative on low-memory mobile devices.\n      if(env.backends?.onnx?.wasm){env.backends.onnx.wasm.numThreads=1;}
+      env.allowLocalModels=false;env.useBrowserCache=true;
+      // Keep WASM inference conservative on low-memory mobile devices.\n      if(env.backends?.onnx?.wasm){env.backends.onnx.wasm.numThreads=1;}
       const gpu=opts.preferGPU!==false&&Boolean(navigator.gpu);
       const onProgress=p=>emit("download-progress",{progress:p});
       const config={dtype:"q8",progress_callback:onProgress};if(gpu)config.device="webgpu";
